@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Namo 3D modelis – pakeltas stogas</title>
+<meta name="claude:search" content="Interaktyvus trimatis gyvenamojo namo modelis su pakelta galine stogo puse: pilkas tinkuotas namas su dvišlaičiu stogu, raudonu plytų cokoliu, įėjimo laiptais ir terasa apatiniame aukšte šlaite. Modelį galima sukti, priartinti, perjungti vaizdus, rodyti sniegą ir matmenis. Panašu į architektūrinę 3D vizualizaciją ar maketą.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#dfe2e4;--ink:#141516;--card:rgba(255,255,255,.9);--line:#c8cbcd;--acc:#ffe600}
+:root[data-theme=dark]{--card:rgba(26,26,25,.9);--ink:#f1f1ee;--line:#3a3a38}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--card:rgba(26,26,25,.9);--ink:#f1f1ee;--line:#3a3a38}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0}
+#hud{position:fixed;left:12px;top:12px;background:var(--card);padding:10px 14px;border-radius:10px;max-width:calc(100% - 24px)}
+#hud h1{font-size:20px;line-height:1.1;margin:0 0 2px;font-weight:600}
+#hud p{margin:0;font-size:13px;opacity:.75}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#bar button{font:500 14px "Hanken Grotesk",system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#bar button[aria-pressed=true]{background:var(--acc);color:#141516;border-color:#141516}
+#bar button:focus-visible{outline:3px solid #141516;outline-offset:2px}
+#bar .sep{width:100%;height:0}
+#fin{position:fixed;left:12px;top:96px;bottom:150px;width:min(300px,calc(100% - 24px));overflow:auto;background:var(--card);padding:12px;border-radius:10px}
+#fin[hidden],#fin [hidden]{display:none}
+#fin .tabs{display:flex;gap:4px;margin:0 0 10px}
+#fin .tabs button{display:block;margin:0;flex:1;text-align:center;font-weight:600;padding:0 8px}
+#fin .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#fin .frow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+#fin input[type=color]{width:52px;height:40px;border:1px solid var(--line);border-radius:8px;padding:2px;background:transparent;flex:none}
+#fin select{font:15px "Hanken Grotesk",system-ui,sans-serif;min-height:40px;border-radius:8px;border:1px solid var(--line);padding:0 8px;background:var(--card);color:var(--ink);max-width:160px}#fin h2{font-size:18px;margin:0 0 8px}
+#fin button{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;width:100%;text-align:left;font:15px/1.3 "Hanken Grotesk",system-ui,sans-serif;padding:10px;margin:0 0 6px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+#fin button[aria-pressed=true]{border:2px solid var(--ink);background:rgba(255,230,0,.25)}
+#fin .sw3{display:flex;grid-row:span 2}#fin .sw3 i{width:16px;height:36px}
+#fin b{font-weight:600}#fin small{font-size:13px;opacity:.75;grid-column:2}#fin .fn{font-size:13px;opacity:.7;margin:4px 0 0}
+#tools{position:fixed;right:12px;top:12px;background:var(--card);padding:10px;border-radius:10px;display:grid;gap:8px;max-width:240px}
+#tools[hidden],#tin[hidden]{display:none}
+#tools .row{display:flex;gap:6px;flex-wrap:wrap}
+#tools button{font:500 14px "Hanken Grotesk",system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#tools .sw{width:44px;padding:0;background:var(--c)}#tools .sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#tools p{margin:0;font-size:13px;opacity:.75}
+#tin{position:fixed;display:flex;gap:6px;background:var(--card);padding:6px;border-radius:10px;transform:translate(-50%,-120%)}
+#tin input{font:16px "Hanken Grotesk",system-ui,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);width:200px;background:#fff;color:#141516}
+#tin button{min-height:40px;padding:0 12px;border-radius:8px;border:0;background:#ffe600;font-weight:600}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;opacity:.7;pointer-events:none}
+</style>
+<div id="c"></div>
+<div id="load">Kraunamas modelis…</div>
+<div id="hud">
+  <h1>Namas · pakeltas stogas</h1>
+  <p>7,90 × 7,60 m · sukite pirštu, suimkite – priartinti</p>
+  <p>Pakeltas stogas, įėjimas per terasą, balkonas, šiltnamis, tvora</p>
+</div>
+<div id="tools" hidden>
+  <div class="row"><button data-c="#e53935" aria-label="Raudona" class="sw" style="--c:#e53935"></button><button data-c="#ffe600" aria-label="Geltona" class="sw" style="--c:#ffe600"></button><button data-c="#1e88e5" aria-label="Mėlyna" class="sw" style="--c:#1e88e5"></button><button data-c="#ffffff" aria-label="Balta" class="sw" style="--c:#ffffff"></button></div>
+  <div class="row"><button id="undo">Atšaukti</button><button id="clr">Išvalyti viską</button></div>
+  <p id="nhint">Piešiama ant modelio – brėžiniai lieka vietoje sukant. Pastabas matau ir aš.</p>
+</div>
+<div id="tin" hidden><input id="tinp" placeholder="Tekstas…" maxlength="120"><button id="tok">OK</button></div>
+<div id="fin" hidden><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="finl">Variantai</button><button role="tab" aria-selected="false" data-t="fcol">Savo spalvos</button></div><div id="finl"></div><div id="fcol" hidden><p class="fn">Keiskite bet kurią spalvą – pritaikoma visam namui iš karto, lentos vienos spalvos.</p></div></div>
+<div id="bar">
+  <button data-v="persp">3D</button>
+  <button data-v="front">Priekis</button>
+  <button data-v="back">Terasa</button>
+  <button data-v="sideA">Šonas (keliukas)</button>
+  <button data-v="sideB">Šonas (kiemas)</button>
+  <button data-v="gh">Šiltnamis</button>
+  <button data-v="top">Iš viršaus</button>
+  <button data-v="gate">Vartai</button>
+  <button data-v="yard">Kiemas</button>
+  <span class="sep"></span>
+  <button id="tSnow" aria-pressed="false">Sniegas</button>
+  <button id="tDim" aria-pressed="true">Matmenys</button>
+  <button id="tTer" aria-pressed="true">Terasa</button>
+  <button id="tRot" aria-pressed="false">Sukti</button>
+  <button id="tFin" aria-pressed="false">Apdaila</button>
+  <button id="mDraw" aria-pressed="false">✎ Piešti</button>
+  <button id="mText" aria-pressed="false">T Tekstas</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const T=THREE, V=T.Vector3;
+const box=document.getElementById('c');
+const R0=new T.WebGLRenderer({antialias:true});
+R0.setPixelRatio(Math.min(devicePixelRatio,2));
+R0.shadowMap.enabled=true;R0.shadowMap.type=T.PCFSoftShadowMap;
+R0.outputEncoding=T.sRGBEncoding;
+box.appendChild(R0.domElement);
+const scene=new T.Scene();
+scene.background=new T.Color('#dfe2e4');
+scene.fog=new T.Fog('#dfe2e4',35,80);
+const cam=new T.PerspectiveCamera(40,1,.1,200);
+cam.position.set(-15,7,-15);
+const ctl=new T.OrbitControls(cam,R0.domElement);
+ctl.target.set(-2,.5,-2);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.495;ctl.minDistance=5;ctl.maxDistance=50;
+document.getElementById('load').remove();
+
+scene.add(new T.HemisphereLight('#f4f6f8','#6b6a60',.75));
+const sun=new T.DirectionalLight('#ffffff',.85);
+sun.position.set(12,20,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:60});sun.shadow.bias=-.0005;
+scene.add(sun);
+
+// textures (1 texture = 1 m)
+function tex(draw){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');draw(g);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.encoding=T.sRGBEncoding;return t}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const brickT=tex(g=>{g.fillStyle='#b48b80';g.fillRect(0,0,256,256);const rh=256/13;for(let r=0;r<13;r++){const off=r%2?32:0;for(let i=-1;i<5;i++){const s=rnd()*14;g.fillStyle=`rgb(${136+s},${42+s/2},${32+s/3})`;g.fillRect(i*64+off+2,r*rh+2,60,rh-3)}}});
+const sideT=tex(g=>{g.fillStyle='#3f454c';g.fillRect(0,0,256,256);for(let i=0;i<5;i++){const y=i*51.2;g.fillStyle='#2a2f34';g.fillRect(0,y,256,4);g.fillStyle='#4a5159';g.fillRect(0,y+4,256,3)}});
+const rendT=tex(g=>{g.fillStyle='#5e6771';g.fillRect(0,0,256,256);for(let i=0;i<3000;i++){g.fillStyle=`rgba(${rnd()<.5?0:255},${rnd()<.5?0:255},255,.05)`;g.fillRect(rnd()*256,rnd()*256,2,2)}});
+
+const M=(o)=>new T.MeshStandardMaterial(o);
+const mBrick=M({map:brickT,roughness:.9}),mRend=M({map:rendT,roughness:.95}),mSide=M({map:sideT,roughness:.8});
+const mRoof=M({color:'#352a29',roughness:.55,metalness:.25}),mRed=M({color:'#9a2b25',roughness:.6});
+const mWhite=M({color:'#f1f1ee',roughness:.6}),mWood=M({color:'#2f2521',roughness:.85});
+const mGlass=M({color:'#2a333c',roughness:.12,metalness:.6}),mSteel=M({color:'#c9ccd0',roughness:.3,metalness:.85});
+const mIron=M({color:'#1a1a1a',roughness:.6,metalness:.4}),mConc=M({color:'#bdbbb5',roughness:.9});
+const mSnow=M({color:'#f7f9fb',roughness:1}),mChim=M({color:'#d9ccb2',roughness:.9}),mGut=M({color:'#3b2d28',roughness:.5,metalness:.3});
+const mDoor=M({color:'#2f3337',roughness:.5}),mStone=M({color:'#7f7b74',roughness:1}),mTree=M({color:'#2f4a35',roughness:1}),mTrunk=M({color:'#4a3a2e'});
+
+const add=(m,p=scene)=>{p.add(m);return m};
+function mbox(w,h,d,mat,x=0,y=0,z=0,p){const g=new T.BoxGeometry(w,h,d);const uv=g.attributes.uv;const dm=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;uv.setXY(i,uv.getX(i)*dm[f][0],uv.getY(i)*dm[f][1])}const m=new T.Mesh(g,mat);m.position.set(x,y,z);return add(m,p)}
+function rod(p,q,r,mat,par){const d=new V().subVectors(q,p);const L=d.length();const m=new T.Mesh(new T.CylinderGeometry(r,r,L,8),mat);m.position.copy(p).add(q).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize());return add(m,par)}
+
+// main dimensions
+const HX=3.95,HZ=3.8,FF=0.9,YB=-1.8,E=3.7,A=40*Math.PI/180,tA=Math.tan(A),RG=E+HZ*tA;
+// raised back (balcony) side: attic floor ~3.75, 2.0 m clear height at the wall
+const AF=3.75,EB=AF+2.0+.1,AB=Math.atan((RG-EB)/HZ);
+
+// walls
+mbox(2*HX,FF-YB,2*HZ,mBrick,0,(FF+YB)/2,0);
+mbox(2*HX,E-FF,2*HZ,mRend,0,(FF+E)/2,0);
+mbox(2*HX,EB-3.4+.02,.3,mSide,0,(3.4+EB)/2,-HZ+.135);
+// gables with siding
+const gs=new T.Shape();gs.moveTo(-HZ-.02,3.4);gs.lineTo(HZ+.02,3.4);gs.lineTo(HZ+.02,EB);gs.lineTo(0,RG);gs.lineTo(-HZ-.02,E);gs.closePath();
+const gg=new T.ExtrudeGeometry(gs,{depth:.3,bevelEnabled:false});
+for(const s of[1,-1]){const m=add(new T.Mesh(gg,mSide));m.rotation.y=Math.PI/2;m.position.x=s>0?HX-.28:-HX-.02}
+
+// roof
+const t=.14;
+const snow=[];
+for(const s of[1,-1]){
+  const a=s>0?A:AB,ta=Math.tan(a),run=HZ+(s>0?.55:.45),len=run/Math.cos(a)+.08;
+  const m=add(new T.Mesh(new T.BoxGeometry(8.8,t,len),[mRed,mRed,mRoof,mWhite,mGut,mGut]));
+  m.rotation.x=s*a;
+  m.position.set(0,RG-run/2*ta+.06+Math.cos(a)*t/2,s*(run/2+Math.sin(a)*t/2));
+  const sn=add(new T.Mesh(new T.BoxGeometry(8.7,.12,len-.15),mSnow));
+  sn.rotation.x=s*a;sn.position.copy(m.position).add(new V(0,Math.cos(a),s*Math.sin(a)).multiplyScalar(.13));snow.push(sn);
+  const ye=RG-run*ta+.02;
+  rod(new V(-4.35,ye,s*(run+.05)),new V(4.35,ye,s*(run+.05)),.07,mGut);
+  for(const sx of[1,-1]){const z=s*(HZ+.1),x=sx*3.72;rod(new V(x,ye,s*(run+.05)),new V(x,ye-.3,z),.045,mGut);rod(new V(x,ye-.3,z),new V(x,s>0?0:YB+.1,z),.045,mGut)}
+}
+const rc=mbox(8.8,.2,.2,mRed,0,RG+.06+t*1.15,0);rc.rotation.x=Math.PI/4;
+// chimney
+const chY=RG+.7;mbox(.55,chY-4.6,.55,mChim,-2.0,(chY+4.6)/2,.75);mbox(.65,.08,.65,mChim,-2.0,chY+.04,.75);
+
+// windows: face F(+z) K(-z) A(+x) B(-x); a = position along wall
+function win(face,a,y0,w,h,o={}){
+  const g=new T.Group(),f=.07,s=o.s||0;
+  if(o.trim)mbox(w+.18,h+.18,.03,mRed,0,h/2,0,g);
+  mbox(f,h,.12,mWhite,-w/2+f/2,h/2,.03,g);mbox(f,h,.12,mWhite,w/2-f/2,h/2,.03,g);
+  mbox(w,f,.12,mWhite,0,h-f/2,.03,g);mbox(w,f,.12,mWhite,0,f/2,.03,g);
+  mbox(w-2*f,h-2*f,.02,o.door||mGlass,0,h/2,.005,g);
+  for(let i=1;i<(o.cols||1);i++)mbox(.06,h,.1,mWhite,-w/2+i*w/(o.cols),h/2,.03,g);
+  if(o.sill)mbox(w+.1,.05,.2,mRed,0,-.02,.06,g);
+  if(face==='F')g.position.set(a,y0,HZ+s);
+  if(face==='K'){g.position.set(a,y0,-HZ-s);g.rotation.y=Math.PI}
+  if(face==='A'){g.position.set(HX+s,y0,a);g.rotation.y=Math.PI/2}
+  if(face==='B'){g.position.set(-HX-s,y0,a);g.rotation.y=-Math.PI/2}
+  return add(g);
+}
+// entrance side
+const DX=-.3; // entrance door centre
+win('F',-1.85,1.55,1.45,1.45,{sill:1}); // mirror of the right window
+win('F',1.85,1.55,1.45,1.45,{sill:1});
+// basement window in the plinth under the right window
+win('F',1.85,.2,1.3,.35,{sill:1});
+// door to the lower floor + small sunken stairwell in front of it
+win('F',-2.3,YB,.9,2.0,{door:mDoor});
+win('F',-1.06,.02,1.2,.3,{sill:1}); // small basement window above the stairwell
+{const px0=-3.0,px1=.75,pz1=5.0,n=9,rs=-YB/n,run=.28,sx=px1;
+ for(let i=0;i<n;i++){const top=-rs*(i+1),x1=sx-run*i,x0=x1-run;mbox(run,top-YB,pz1-.25-HZ,mConc,(x0+x1)/2,(YB+top)/2,(HZ+pz1-.25)/2)}
+ mbox(px1-px0,.1-YB,.25,mConc,(px0+px1)/2,(YB+.1)/2,pz1-.125);
+ mbox(.25,.1-YB,pz1-HZ,mConc,px0+.125,(YB+.1)/2,(HZ+pz1)/2);
+ mbox(sx-run*n-px0-.25,.06,pz1-.25-HZ,mConc,(px0+.25+sx-run*n)/2,YB+.03,(HZ+pz1-.25)/2);
+ const yr=1.1,ze=pz1-.12;
+ rod(new V(px0+.1,yr,HZ+.05),new V(px0+.1,yr,ze),.025,mSteel);rod(new V(px0+.1,yr,ze),new V(px1-.05,yr,ze),.025,mSteel);
+ for(const[x,z]of[[px0+.1,HZ+.15],[px0+.1,ze],[-1.2,ze],[px1-.05,ze]])rod(new V(x,.1,z),new V(x,yr,z),.022,mSteel);
+ for(let k=0;k<n;k++){const x=sx-run*k-run/2,y=-rs*(k+1)+.95;if(k===0||k===n-1)rod(new V(x,y-.95,HZ+.07),new V(x,y,HZ+.07),.02,mSteel)}
+ rod(new V(sx-run/2,.95-rs,HZ+.07),new V(sx-run*(n-.5),.95-rs*n,HZ+.07),.022,mSteel);}
+// gable A (driveway): centred window, pair of attic windows, small basement window
+win('A',0,1.55,1.45,1.45,{sill:1});
+win('A',.72,3.75,1.25,1.25,{trim:1,s:.02});win('A',-.72,3.75,1.25,1.25,{trim:1,s:.02});
+win('A',-1.6,-.25,.8,.4,{sill:1});
+// gable B (yard): tall narrow window down to floor, one attic window
+win('B',.2,1.05,.85,1.95);
+win('B',0,3.75,1.35,1.35,{trim:1,s:.02});
+// back, upper: balcony door near gable A, wide triple window
+win('K',2.0,FF,.75,2.0);
+win('K',-.55,1.55,2.0,1.3,{cols:3,sill:1});
+// back, lower (under terrace)
+win('K',.3,-1.1,1.1,1.0,{sill:1});win('K',-1.8,-1.1,1.05,1.0,{sill:1});
+win('K',2.4,YB,.9,2.0,{door:mDoor});
+// third floor (raised back wall): centred, symmetric
+win('K',0,AF+.05,2.0,1.8,{cols:3,trim:1,s:.02});
+win('K',2.65,AF+.05,1.0,1.8,{trim:1,s:.02});
+win('K',-2.65,AF+.05,1.0,1.8,{trim:1,s:.02});
+for(const[x,w]of[[0,2.0],[2.65,1.0],[-2.65,1.0]])rod(new V(x-w/2,AF+1.0,-HZ-.12),new V(x+w/2,AF+1.0,-HZ-.12),.02,mSteel);
+
+// entrance canopy + balcony canopy
+function canopy(x,z,dir,w,d){
+  const c=mbox(w,.25,d,mWhite,x,3.25,z+dir*d/2);
+  const r=mbox(w+.1,.06,d+.1,mRoof,x,3.42,z+dir*d/2);r.rotation.x=dir*.18;
+  mbox(w+.1,.12,.03,mRed,x,3.3,z+dir*(d+.03));
+  const sn=mbox(w,.08,d,mSnow,x,3.5,z+dir*d/2);sn.rotation.x=dir*.18;snow.push(sn);
+}
+canopy(2.5,-HZ,-1,2.85,.9);
+
+// balcony over the full terrace width + open terrace below
+const paveT=tex(g=>{g.fillStyle='#7d7a74';g.fillRect(0,0,256,256);const pw=51.2,ph=25.6;for(let r=0;r<10;r++)for(let i=-1;i<6;i++){const s=rnd()*18;g.fillStyle=`rgb(${160+s},${156+s},${148+s})`;g.fillRect(i*pw+(r%2?pw/2:0)+1.5,r*ph+1.5,pw-3,ph-3)}});
+const mDeck=M({color:'#7a5f4a',roughness:.8}),mPave=M({map:paveT,roughness:.95});
+const mGl=M({color:'#cfe3ea',transparent:true,opacity:.28,roughness:.05,metalness:.1,depthWrite:false,side:T.DoubleSide});
+const mSoil=M({color:'#3a2a20',roughness:1}),mLeaf=M({color:'#4f7a3e',roughness:1}),mPot=M({color:'#a8563a',roughness:.9});
+const ter=new T.Group();scene.add(ter);
+{const z0=-HZ,z1=-6.6,x0=-HX,x1=HX,w=x1-x0,xc=(x0+x1)/2,d=z0-z1,zc=(z0+z1)/2;
+ // balcony slab, top flush with the main floor
+ mbox(w,.25,d,[mWhite,mWhite,mDeck,mWhite,mWhite,mWhite],xc,FF-.125,zc,ter);
+ snow.push(mbox(w-.1,.06,d-.1,mSnow,xc,FF+.03,zc,ter));
+ for(const x of[-HX+.13,-1.4,1.4,HX-.13])mbox(.16,FF-.25-YB,.16,mWood,x,(YB+FF-.25)/2,z1+.12,ter);
+ // wooden slat railing (dark horizontal boards, like the old terrace screen)
+ const ze=z1+.06,xa=x0+.06,xb=x1-.06;
+ for(let y=FF+.12;y<FF+.95;y+=.15){mbox(w-.1,.11,.04,mWood,xc,y,ze,ter);for(const x of[xa,xb])mbox(.04,.11,d-.1,mWood,x,y,zc,ter)}
+ for(const x of[xa,xb,-1.4,1.4])mbox(.1,1.0,.1,mWood,x,FF+.5,ze,ter);
+ for(const x of[xa,xb])mbox(.1,1.0,.1,mWood,x,FF+.5,(z0+ze)/2,ter);
+ mbox(w,.05,.14,mDeck,xc,FF+1.02,ze,ter);for(const x of[xa,xb])mbox(.14,.05,d-.05,mDeck,x,FF+1.02,zc,ter);
+ // hanging planters on the outside of the balcony railing, with trailing plants
+ {const mTr=M({color:'#5f8a45',roughness:1}),mFl=M({color:'#d9577a',roughness:.9});
+  const box=(x,z,rotY)=>{const g=new T.Group();g.position.set(x,FF+.82,z);g.rotation.y=rotY;ter.add(g);
+   mbox(.75,.2,.2,mPot,0,0,.12,g);mbox(.04,.12,.16,mPot,-.3,.12,.02,g);mbox(.04,.12,.16,mPot,.3,.12,.02,g);
+   for(let i=0;i<4;i++){const x2=-.28+i*.19;const l=add(new T.Mesh(new T.SphereGeometry(.12+rnd()*.04,8,6),mLeaf),g);l.position.set(x2,.13,.12);
+    // trailing ivy: a loose chain of leaf clusters hanging over the front edge
+    let py=.02,px=x2;const n=2+Math.floor(rnd()*4);
+    for(let k=0;k<n;k++){py-=.09+rnd()*.05;px+=(rnd()-.5)*.08;const lf=add(new T.Mesh(new T.IcosahedronGeometry(.075-k*.008,0),mTr),g);lf.position.set(px,py,.23+k*.01);lf.rotation.set(rnd()*3,rnd()*3,0);lf.scale.set(1.2,.8,.6)}
+    if(i%2){const f=add(new T.Mesh(new T.SphereGeometry(.045,6,4),mFl),g);f.position.set(x2,.22,.2)}}};
+  for(let x=x0+.9;x<x1-.6;x+=1.35)box(x,z1-.03,Math.PI);
+  for(const z of[-4.6,-5.8]){box(x0-.05,z,-Math.PI/2);box(x1+.05,z,Math.PI/2)}}
+ // paved terrace below
+ mbox(w,.08,d,mPave,xc,YB+.04,zc,ter);
+ // enclosed corridor (vestibule) under the balcony, driveway side, x 1.4..4.25
+ {const cx0=1.4,cx1=x1,hT=FF-.25,hh=hT-YB,yc=(YB+hT)/2,tw=.25,zf=z1+tw/2,dx=2.8,dw=1.0,dh=2.1;
+  const lw=cx1-(dx+dw/2),rw=(dx-dw/2)-cx0;
+  mbox(lw,hh,tw,mBrick,cx1-lw/2,yc,zf,ter);mbox(rw,hh,tw,mBrick,cx0+rw/2,yc,zf,ter);
+  mbox(dw,hh-dh,tw,mBrick,dx,YB+dh+(hh-dh)/2,zf,ter);
+  mbox(tw,hh,d,mBrick,cx1-tw/2,yc,zc,ter);mbox(tw,hh,d,mBrick,cx0+tw/2,yc,zc,ter);
+  // entrance door + frame
+  mbox(dw-.1,dh-.05,.05,mDoor,dx,YB+dh/2,zf-.05,ter);
+  for(const x of[dx-dw/2+.04,dx+dw/2-.04])mbox(.08,dh,.14,mWhite,x,YB+dh/2,zf-.04,ter);
+  mbox(dw,.08,.14,mWhite,dx,YB+dh-.04,zf-.04,ter);
+  // small window on the end wall
+  mbox(.05,.5,.9,mGlass,cx1+.01,YB+1.6,zc,ter);
+  for(const[y,h]of[[YB+1.35,.05],[YB+1.85,.05]])mbox(.08,h,.98,mWhite,cx1+.02,y,zc,ter);
+  for(const z of[zc-.47,zc+.47])mbox(.08,.55,.05,mWhite,cx1+.02,YB+1.6,z,ter);
+  // paved landing + pots outside the door
+  mbox(.9,.02,.6,mGut,dx,YB+.07,z1-.45,ter);
+  for(const x of[dx-.85,dx+.85]){const p=add(new T.Mesh(new T.CylinderGeometry(.2,.16,.4,14),mPot),ter);p.position.set(x,YB+.26,z1-.35);const l=add(new T.Mesh(new T.SphereGeometry(.3,10,8),mLeaf),ter);l.position.set(x,YB+.68,z1-.35)}
+ }
+ // planters dividing the two halves
+ mbox(.4,.45,1.4,mWood,.15,YB+.3,-5.7,ter);mbox(.36,.05,1.36,mSoil,.15,YB+.53,-5.7,ter);
+ for(const z of[-5.25,-5.7,-6.15]){const l=add(new T.Mesh(new T.SphereGeometry(.28,10,8),mLeaf),ter);l.position.set(.15,YB+.75,z)}
+ // seating half: table, two benches, lounge chairs
+ mbox(1.6,.06,.85,mDeck,-2.2,YB+.75,-5.2,ter);
+ for(const[x,z]of[[-2.9,-4.85],[-1.5,-4.85],[-2.9,-5.55],[-1.5,-5.55]])mbox(.06,.7,.06,mWood,x,YB+.4,z,ter);
+ for(const z of[-4.45,-5.95]){mbox(1.6,.06,.38,mDeck,-2.2,YB+.45,z,ter);for(const x of[-2.85,-1.55])mbox(.06,.4,.3,mWood,x,YB+.24,z,ter)}
+ for(const z of[-4.85,-5.55]){mbox(.62,.35,.62,mWood,-3.42,YB+.25,z,ter);mbox(.58,.1,.58,mRed,-3.42,YB+.47,z,ter);mbox(.1,.45,.58,mRed,-3.68,YB+.7,z,ter)}
+ // two sun loungers on the balcony, backrests towards the house
+ {const mCu=M({color:'#e7e3da',roughness:.9});
+  for(const x of[-2.75,-1.75]){const z0=-4.2,L=1.9;
+   for(const dz of[.1,L-.1])for(const dx of[-.27,.27])mbox(.05,.25,.05,mDeck,x+dx,FF+.125,z0-dz,ter);
+   mbox(.66,.06,L,mDeck,x,FF+.28,z0-L/2,ter);mbox(.6,.08,L-.65,mCu,x,FF+.35,z0-.6-(L-.65)/2,ter);
+   const b=mbox(.6,.08,.7,mCu,x,FF+.55,z0-.32,ter);b.rotation.x=-.75;}}
+}
+
+// greenhouse dug into the slope, >=1 m from the house (wall x=-3.95, greenhouse from x=-5.0)
+const GX0=-5.0,GX1=-8.4,GZ0=-2.7,GZ1=-7.1,KW=YB+.5;
+const gh=new T.Group();scene.add(gh);
+{const t=.25,cx=(GX0+GX1)/2,wx=GX0-GX1,lz=GZ0-GZ1,cz=(GZ0+GZ1)/2;
+ const xe=GX0-t/2,xw=GX1+t/2,zn=GZ0-t/2,zs=GZ1+t/2,W=xe-xw,L=zn-zs,ye=KW+1.7,yr=ye+.9;
+ // retaining wall on the uphill side, side walls follow the slope, knee wall at the front
+ mbox(wx,.05-YB,t,mBrick,cx,(YB+.05)/2,zn,gh);
+ const sp=new T.Shape();[[-GZ0,YB],[-GZ1,YB],[-GZ1,KW],[4.23,KW],[3.0,.05],[-GZ0,.05]].forEach(([u,v],k)=>k?sp.lineTo(u,v):sp.moveTo(u,v));sp.closePath();
+ const sg=new T.ExtrudeGeometry(sp,{depth:t,bevelEnabled:false});
+ for(const x of[GX0-t,GX1]){const m=add(new T.Mesh(sg,mBrick),gh);m.rotation.y=Math.PI/2;m.position.x=x}
+ const dw=.9;
+ mbox((wx-dw)/2,KW-YB,t,mBrick,GX0-(wx-dw)/4,(KW+YB)/2,zs,gh);mbox((wx-dw)/2,KW-YB,t,mBrick,GX1+(wx-dw)/4,(KW+YB)/2,zs,gh);
+ mbox(wx-.2,.04,lz-.2,mPave,cx,YB+.02,cz,gh);
+ // aluminium frame
+ const fr=mWhite,r=.035;
+ for(let k=0;k<=4;k++){const z=zn-k*L/4;
+   for(const x of[xe,xw])rod(new V(x,k==0?.05:KW,z),new V(x,ye,z),r,fr,gh);
+   rod(new V(xe,ye,z),new V(cx,yr,z),r,fr,gh);rod(new V(xw,ye,z),new V(cx,yr,z),r,fr,gh)}
+ for(const x of[xe,xw])rod(new V(x,ye,zn),new V(x,ye,zs),r,fr,gh);
+ rod(new V(cx,yr,zn),new V(cx,yr,zs),r,fr,gh);
+ // glass
+ const zsN=KW;for(const x of[xe,xw]){const g=mbox(.02,ye-KW,L,mGl,x,(KW+ye)/2,(zn+zs)/2,gh)}
+ const rl=Math.hypot(W/2,yr-ye),ra=Math.atan((yr-ye)/(W/2));
+ for(const s of[1,-1]){const g=mbox(rl,.02,L+.1,mGl,cx+s*W/4,(ye+yr)/2,(zn+zs)/2,gh);g.rotation.z=-s*ra}
+ const gab=(y0,hole)=>{const sh=new T.Shape();sh.moveTo(-W/2,y0);sh.lineTo(W/2,y0);sh.lineTo(W/2,ye);sh.lineTo(0,yr);sh.lineTo(-W/2,ye);sh.closePath();
+   if(hole){const h=new T.Path();h.moveTo(-dw/2,y0);h.lineTo(-dw/2,KW+1.5);h.lineTo(dw/2,KW+1.5);h.lineTo(dw/2,y0);h.closePath();sh.holes.push(h)}
+   return new T.Mesh(new T.ShapeGeometry(sh),mGl)};
+ const gn=add(gab(.05),gh);gn.position.set(cx,0,zn);
+ const gs2=add(gab(KW,1),gh);gs2.position.set(cx,0,zs);
+ // door facing the back yard, like the terrace entrance
+ const dt=KW+1.5;
+ for(const x of[cx-dw/2,cx+dw/2])rod(new V(x,YB,zs),new V(x,dt,zs),r,fr,gh);
+ rod(new V(cx-dw/2,dt,zs),new V(cx+dw/2,dt,zs),r,fr,gh);
+ mbox(dw-.08,dt-YB-.05,.02,mGl,cx,(YB+dt)/2,zs-.02,gh);
+ // raised beds + plants
+ for(const x of[xe-.5,xw+.5]){mbox(.75,.45,L-.6,mWood,x,YB+.23,(zn+zs)/2-.1,gh);mbox(.7,.04,L-.65,mSoil,x,YB+.45,(zn+zs)/2-.1,gh);
+   for(let z=zn-.5;z>zs+.6;z-=.55){const l=add(new T.Mesh(new T.SphereGeometry(.16+rnd()*.08,8,6),mLeaf),gh);l.position.set(x,YB+.6,z)}}
+ // stepping stones from the greenhouse door to the terrace
+}
+
+// paver path from the driveway along the house to the greenhouse
+mbox(4.6+4.9,.08,1.7,mPave,(4.6-4.9)/2,YB+.04,-7.45);
+mbox(8.4-4.9,.08,1.2,mPave,-(8.4+4.9)/2,YB+.04,-7.7);
+
+// terrain
+function ramp(z,z1,z2){return z>=z1?0:z<=z2?1:(z1-z)/(z1-z2)}
+function sm(e0,e1,x){let k=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return k*k*(3-2*k)}
+function H(x,z){if(x>-3.0&&x<.75&&z>=3.7&&z<5.0)return YB;if(x<GX0+.05&&x>GX1-.05&&z<GZ0+.05&&z>GZ1-.05)return YB;const k=sm(-3.9,-4.8,x);return YB*((1-k)*ramp(z,2.5,-HZ)+k*ramp(z,-3.0,-4.7))}
+const paved=(x,z)=>(x>4.4&&x<7.6&&z>-14&&z<14)||(z>HZ&&z<9&&x>-2.6&&x<7.6);
+const gGeo=new T.PlaneGeometry(70,70,280,280);gGeo.rotateX(-Math.PI/2);
+const gp=gGeo.attributes.position,gc=new Float32Array(gp.count*3);
+for(let i=0;i<gp.count;i++)gp.setY(i,H(gp.getX(i),gp.getZ(i)));
+gGeo.setAttribute('color',new T.BufferAttribute(gc,3));gGeo.computeVertexNormals();
+const ground=add(new T.Mesh(gGeo,M({vertexColors:true,roughness:1})));
+function paint(sn){const cg=new T.Color(sn?'#e8ebee':'#6e7a5b'),cp=new T.Color(sn?'#77746f':'#5b5854');
+ for(let i=0;i<gp.count;i++){const c=paved(gp.getX(i),gp.getZ(i))?cp:cg;gc[i*3]=c.r;gc[i*3+1]=c.g;gc[i*3+2]=c.b}
+ gGeo.attributes.color.needsUpdate=true}
+paint(false);
+// stones on slope
+for(let i=0;i<0;i++){const x=-4.4-i*.42,z=-3.4-rnd()*1.2,s=.2+rnd()*.22;if(x<-4.6)continue;const m=add(new T.Mesh(new T.DodecahedronGeometry(s,0),mStone));m.position.set(x,H(x,z)+s*.4,z);m.rotation.set(rnd()*3,rnd()*3,0)}
+// trees
+// trees removed (crossed out on the plan)
+
+// yard buildings: carport + firewood / tool / storage shed, same mono-pitch style as the old terrace roof
+const yard=new T.Group();scene.add(yard);
+{const g0=YB,mLog=M({color:'#8a6244',roughness:1}),mCar=M({color:'#3c4044',roughness:.35,metalness:.5}),mTyre=M({color:'#161616',roughness:.9});
+ const post=(x,z,h)=>mbox(.14,h,.14,mWood,x,g0+h/2,z,yard);
+ // carport, x 0.45..8.5, z -13..-17.5, open towards the house
+ const cx0=.45,cx1=7.7,cz0=-13.0,cz1=-17.45;
+ // one roof plane for carport + shed: falls towards the back fence, 6 % (~3.4°)
+ const K=.06,HB=2.3,yr=z=>HB+(z-cz1)*K,hf=yr(cz0),hb=HB,RA=Math.atan(K);
+ const roof=(x0,x1,z0,z1)=>{const zc=(z0+z1)/2,L=(z0-z1)/Math.cos(RA);
+  const r=mbox(x1-x0,.1,L,[mRed,mRed,mRoof,mWhite,mRed,mRed],(x0+x1)/2,g0+yr(zc)+.06,zc,yard);r.rotation.x=-RA;
+  const sn=mbox(x1-x0-.05,.08,L-.05,mSnow,(x0+x1)/2,g0+yr(zc)+.15,zc,yard);sn.rotation.x=-RA;snow.push(sn)};
+ // wall whose top follows the roof: profile along z, thickness along x
+ const wallZ=(x,t,z0,z1,mat)=>{const sp=new T.Shape();sp.moveTo(-z0,g0);sp.lineTo(-z1,g0);sp.lineTo(-z1,g0+yr(z1));sp.lineTo(-z0,g0+yr(z0));sp.closePath();
+  const m=add(new T.Mesh(new T.ExtrudeGeometry(sp,{depth:t,bevelEnabled:false}),mat),yard);m.rotation.y=Math.PI/2;m.position.x=x;return m};
+ mbox(cx1-cx0,.08,cz0-cz1,mPave,(cx0+cx1)/2,g0+.04,(cz0+cz1)/2,yard);
+ for(const x of[cx0+.1,4.5,cx1-.1]){post(x,cz0-.1,yr(cz0-.1));post(x,cz1+.1,yr(cz1+.1))}
+ for(const z of[cz0-.1,cz1+.1])mbox(cx1-cx0,.18,.12,mWood,(cx0+cx1)/2,g0+yr(z)-.09,z,yard);
+ roof(cx0-.25,cx1,cz0+.3,cz1-.1);
+ // back wall of boards against the fence side
+ mbox(cx1-cx0,hb-.25,.06,mSide,(cx0+cx1)/2,g0+(hb-.25)/2,cz1+.03,yard);
+ // a car in the right bay
+ {const x=5.9,z=-15.05;mbox(1.8,.7,4.5,mCar,x,g0+.65,z,yard);mbox(1.6,.55,2.4,mCar,x,g0+1.27,z+.2,yard);mbox(1.62,.4,2.2,mGlass,x,g0+1.27,z+.2,yard);
+  for(const dx of[-.85,.85])for(const dz of[-1.4,1.45]){const w=add(new T.Mesh(new T.CylinderGeometry(.33,.33,.22,16),mTyre),yard);w.rotation.z=Math.PI/2;w.position.set(x+dx,g0+.33,z+dz)}}
+ // shed: x 7.7..10.4, z -4.2..-13.0; firewood (open) | tools | storage, doors face the driveway
+ const sx0=7.7,sx1=10.45,sz0=-4.2,sz1=-17.45,sh=2.3,zw=-7.0;
+ mbox(sx1-sx0,.08,sz0-sz1,mPave,(sx0+sx1)/2,g0+.04,(sz0+sz1)/2,yard);
+ wallZ(sx0,sx1-sx0,zw,sz1,mSide);
+ wallZ(sx1-.1,.1,sz0,zw,mSide);mbox(sx1-sx0,yr(sz0),.1,mSide,(sx0+sx1)/2,g0+yr(sz0)/2,sz0-.05,yard);
+ post(sx0+.07,sz0-.07,yr(sz0-.07));post(sx0+.07,zw+.07,yr(zw+.07));
+ {const b=mbox(.14,.16,(sz0-zw)/Math.cos(RA),mWood,sx0+.07,g0+yr((sz0+zw)/2)-.08,(sz0+zw)/2,yard);b.rotation.x=-RA}
+ // stacked logs
+ {const lg=new T.CylinderGeometry(.11,.11,.5,8),n=[];for(let z=sz0-.25;z>zw+.2;z-=.55)for(let y=.15;y<1.9;y+=.21)for(let x=sx1-.4;x>sx0+.6;x-=.24)n.push([x+(y*10%2?.1:0),y,z]);
+  const im=new T.InstancedMesh(lg,mLog,n.length),d=new T.Object3D();n.forEach(([x,y,z],i)=>{d.position.set(x,g0+y,z);d.rotation.set(Math.PI/2,0,0);d.updateMatrix();im.setMatrixAt(i,d.matrix)});im.castShadow=true;yard.add(im)}
+ // double doors for tools and storage
+ for(const z of[-8.6,-11.5]){mbox(.05,2.0,1.4,mDoor,sx0-.03,g0+1.0,z,yard);mbox(.06,2.0,.03,mRed,sx0-.05,g0+1.0,z,yard);
+  for(const dz of[-.72,.72])mbox(.08,2.08,.06,mRed,sx0-.04,g0+1.04,z+dz,yard);mbox(.08,.06,1.5,mRed,sx0-.04,g0+2.05,z,yard)}
+ mbox(.05,.5,.9,mGlass,sx0-.03,g0+1.6,-10.05,yard);
+ mbox(.05,2.0,.9,mDoor,sx0-.03,g0+1.0,-15.2,yard);for(const dz of[-.47,.47])mbox(.08,2.06,.06,mRed,sx0-.04,g0+1.03,-15.2+dz,yard);mbox(.08,.06,1.0,mRed,sx0-.04,g0+2.05,-15.2,yard);
+ // shed part of the same roof plane
+ roof(cx1,sx1+.15,sz0+.3,sz1-.1);
+}
+
+// fence (dark vertical boards) around the plot, gate gap at the driveway
+{const fx0=-8.9,fx1=10.6,fz0=-17.6,fz1=7.9,step=.14,P=[];
+ const seg=(ax,az,bx,bz,gap)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.floor(L/step);for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;if(gap&&x>gap[0]&&x<gap[1])continue;P.push([x,z,az===bz?0:Math.PI/2])}};
+ seg(fx0,fz1,fx1,fz1,[2.85,7.85]);seg(fx1,fz1,fx1,fz0);seg(fx1,fz0,fx0,fz0);seg(fx0,fz0,fx0,fz1);
+ const fm=new T.InstancedMesh(new T.BoxGeometry(.1,1.6,.025),M({color:'#3e2c22',roughness:.9}),P.length),d=new T.Object3D();
+ P.forEach(([x,z,r],i)=>{d.position.set(x,H(x,z)+.82,z);d.rotation.set(0,r,0);d.updateMatrix();fm.setMatrixAt(i,d.matrix)});
+ fm.castShadow=fm.receiveShadow=true;scene.add(fm);
+
+ // driveway gate: steel frame filled with the same dark boards, posts either side
+ const gx0=4.2,gx1=7.8,gz=fz1,gy=H(6,gz),mF=M({color:'#2b2b2a',roughness:.5,metalness:.5}),mB=M({color:'#3e2c22',roughness:.9});
+ for(const x of[gx0,gx1])mbox(.16,1.9,.16,mF,x,gy+.95,gz);
+ mbox(gx1-gx0-.2,.07,.06,mF,(gx0+gx1)/2,gy+1.65,gz);mbox(gx1-gx0-.2,.07,.06,mF,(gx0+gx1)/2,gy+.12,gz);
+ mbox(.07,1.6,.06,mF,(gx0+gx1)/2,gy+.88,gz);
+ for(let x=gx0+.2;x<gx1-.15;x+=.14)mbox(.1,1.45,.025,mB,x,gy+.88,gz+.02);
+ // small pedestrian gate next to it
+ const px0=2.9,px1=4.05;mbox(.12,1.8,.12,mF,px0,gy+.9,gz);
+ mbox(px1-px0-.1,.06,.05,mF,(px0+px1)/2,gy+1.6,gz);mbox(px1-px0-.1,.06,.05,mF,(px0+px1)/2,gy+.15,gz);
+ for(let x=px0+.12;x<px1-.05;x+=.14)mbox(.1,1.4,.025,mB,x,gy+.88,gz+.02);
+}
+
+scene.traverse(o=>{if(o.isMesh){o.castShadow=o!==ground&&!(o.material&&o.material.transparent);o.receiveShadow=true}});
+
+// dimensions
+const dim=new T.Group();scene.add(dim);
+const lm=new T.LineBasicMaterial({color:'#111',depthTest:false});
+function label(txt,p){const c=document.createElement('canvas');c.width=256;c.height=88;const g=c.getContext('2d');
+ g.fillStyle='#ffe600';g.beginPath();g.roundRect?g.roundRect(4,4,248,80,16):g.rect(4,4,248,80);g.fill();
+ g.fillStyle='#141516';g.font='600 46px Hanken Grotesk, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,128,46);
+ const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));sp.scale.set(1.5,.52,1);sp.position.copy(p);sp.renderOrder=10;dim.add(sp)}
+function dline(a,b,tick){const pts=[a,b,a.clone().add(tick),a.clone().sub(tick),b.clone().add(tick),b.clone().sub(tick)];
+ const g=new T.BufferGeometry().setFromPoints([pts[0],pts[1],pts[2],pts[3],pts[4],pts[5]]);const l=new T.LineSegments(g,lm);l.renderOrder=9;dim.add(l)}
+{const y=E+.02;
+ dline(new V(-HX,y,HZ+.8),new V(HX,y,HZ+.8),new V(0,0,.2));label('7,90 m',new V(0,y+.45,HZ+.8));
+ dline(new V(HX+.8,y,-HZ),new V(HX+.8,y,HZ),new V(.2,0,0));label('7,60 m',new V(HX+.8,y+.45,0));
+ dline(new V(-HX-.6,AF,-HZ-.3),new V(-HX-.6,AF+2,-HZ-.3),new V(.2,0,0));label('2,0 m',new V(-HX-1.5,AF+1,-HZ-.3));}
+
+// views
+const views={persp:[[-15,7,-15],[-2,.5,-2]],gh:[[-9,2.5,-12],[-6.5,-.8,-5]],front:[[2,2.8,17],[0,1.8,0]],back:[[-2,1.2,-17],[0,1,-1]],sideA:[[18,2.5,-1],[0,1.6,0]],sideB:[[-18,3,1],[0,1.8,0]],top:[[1,42,-5],[1,0,-5]],yard:[[-3,7,-4],[6,-1.5,-11]],gate:[[5,3,16],[5.5,.8,6]]};
+let tw=null;
+function go(v){const[p,t]=views[v];tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new V(...p),t1:new V(...t),k:0}}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+function tog(id,fn){const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on)})}
+const setSnow=on=>{snow.forEach(s=>s.visible=on);paint(on)};setSnow(false);
+tog('tSnow',setSnow);
+tog('tDim',on=>dim.visible=on);
+tog('tTer',on=>ter.visible=on);
+tog('tRot',on=>ctl.autoRotate=on);ctl.autoRotateSpeed=1.2;
+
+// ---------- notes: draw and write on the model; strokes stick to surfaces in 3D ----------
+const notes=new T.Group();scene.add(notes);
+const rc2=new T.Raycaster(),mv=new T.Vector2();
+let mode=null,color='#e53935',live=null,livePts=[],store=new Map(),db=null,mine=[];
+const vis=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
+function hit(e){const r=R0.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc2.setFromCamera(mv,cam);
+ const hs=rc2.intersectObjects(scene.children.filter(o=>o!==notes&&o!==dim),true);
+ for(const h of hs){if(!vis(h.object)||h.object.isSprite)continue;const n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):new V(0,1,0);return h.point.clone().add(n.multiplyScalar(.04))}return null}
+function strokeMesh(pts,c){if(pts.length<2)return null;const cv=new T.CatmullRomCurve3(pts);const m=new T.Mesh(new T.TubeGeometry(cv,Math.min(400,pts.length*3),.045,6,false),new T.MeshBasicMaterial({color:c,depthTest:false}));m.renderOrder=20;return m}
+function textSprite(txt,c){const cv=document.createElement('canvas'),g=cv.getContext('2d');g.font='600 44px Hanken Grotesk, sans-serif';const w=Math.min(1000,g.measureText(txt).width+40);cv.width=w;cv.height=72;
+ g.fillStyle='rgba(20,21,22,.85)';g.fillRect(0,0,w,72);g.fillStyle=c;g.font='600 44px Hanken Grotesk, sans-serif';g.textBaseline='middle';g.fillText(txt,20,38);
+ const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false}));sp.scale.set(w/72*.5,.5,1);sp.center.set(0,0);sp.renderOrder=21;return sp}
+function build(id,d){let o=null;
+ if(d.kind==='stroke'){const p=d.p||[],pts=[];for(let i=0;i+2<p.length;i+=3)pts.push(new V(p[i],p[i+1],p[i+2]));o=strokeMesh(pts,d.c)}
+ else if(d.kind==='text'){o=textSprite(String(d.t||''),d.c);o.position.set(d.p[0],d.p[1],d.p[2])}
+ if(o){o.userData.id=id;notes.add(o);store.set(id,o)}}
+function drop(id){const o=store.get(id);if(o){notes.remove(o);o.geometry&&o.geometry.dispose();store.delete(id)}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let local={};try{local=JSON.parse(localStorage.getItem('namas-notes')||'{}')}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('namas-notes',JSON.stringify(local))}catch(e){}};
+async function put(d){const id=uid();d.at=new Date().toISOString();build(id,d);mine.push(id);
+ if(db){try{await db.doc('notes/'+id).set(d);return}catch(e){}}local[id]=d;saveLocal()}
+async function del(id){drop(id);if(local[id]){delete local[id];saveLocal()}if(db){try{await db.doc('notes/'+id).delete()}catch(e){}}}
+for(const[id,d]of Object.entries(local))build(id,d);
+(async()=>{try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}if(!db)return;
+ db.collection('notes').onSnapshot(sn=>{const seen=new Set();for(const doc of sn.docs){seen.add(doc.id);if(!store.has(doc.id))build(doc.id,doc.data())}
+  for(const id of[...store.keys()])if(!seen.has(id)&&!local[id]&&!(live&&id==='live'))drop(id)},()=>{})})();
+const cvs=R0.domElement;
+function setMode(m){mode=mode===m?null:m;ctl.enabled=!mode;
+ document.getElementById('mDraw').setAttribute('aria-pressed',mode==='draw');document.getElementById('mText').setAttribute('aria-pressed',mode==='text');
+ document.getElementById('tools').hidden=!mode;document.getElementById('tin').hidden=true;cvs.style.cursor=mode?'crosshair':''}
+document.getElementById('mDraw').addEventListener('click',()=>setMode('draw'));
+document.getElementById('mText').addEventListener('click',()=>setMode('text'));
+const sws=[...document.querySelectorAll('.sw')];
+const pick=c=>{color=c;sws.forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))};pick(color);
+sws.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.c)));
+document.getElementById('undo').addEventListener('click',()=>{const id=mine.pop()||[...store.keys()].pop();if(id)del(id)});
+const clr=document.getElementById('clr');let armed=0;
+clr.addEventListener('click',()=>{if(!armed){armed=1;clr.textContent='Tikrai? Spausk dar';setTimeout(()=>{armed=0;clr.textContent='Išvalyti viską'},3000);return}
+ armed=0;clr.textContent='Išvalyti viską';[...store.keys()].forEach(del);mine=[]});
+let tp=null;const tin=document.getElementById('tin'),tinp=document.getElementById('tinp');
+function commitText(){const t=tinp.value.trim();if(t&&tp)put({kind:'text',t,c:color,p:[+tp.x.toFixed(2),+tp.y.toFixed(2),+tp.z.toFixed(2)]});tin.hidden=true;tinp.value='';tp=null}
+document.getElementById('tok').addEventListener('click',commitText);
+tinp.addEventListener('keydown',e=>{if(e.key==='Enter')commitText();if(e.key==='Escape'){tin.hidden=true;tp=null}});
+cvs.addEventListener('pointerdown',e=>{if(!mode)return;e.preventDefault();
+ if(mode==='text'){const p=hit(e);if(!p)return;tp=p;tin.style.left=e.clientX+'px';tin.style.top=e.clientY+'px';tin.hidden=false;setTimeout(()=>tinp.focus(),0);return}
+ const p=hit(e);if(!p)return;livePts=[p];cvs.setPointerCapture(e.pointerId)});
+cvs.addEventListener('pointermove',e=>{if(mode!=='draw'||!livePts.length)return;const p=hit(e);if(!p)return;
+ if(p.distanceTo(livePts[livePts.length-1])<.06)return;livePts.push(p);
+ if(live){notes.remove(live);live.geometry.dispose()}live=strokeMesh(livePts,color);if(live)notes.add(live)});
+const endStroke=()=>{if(mode!=='draw'||!livePts.length)return;if(live){notes.remove(live);live.geometry.dispose();live=null}
+ if(livePts.length>1)put({kind:'stroke',c:color,p:livePts.flatMap(v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)])});livePts=[]};
+cvs.addEventListener('pointerup',endStroke);cvs.addEventListener('pointercancel',endStroke);
+
+// ---------- finish: presets + own colours ----------
+// boards: one solid colour, only the joints are drawn
+const boardT=(dir,base)=>tex(g=>{g.fillStyle=base;g.fillRect(0,0,256,256);const n=dir==='v'?6:7,sz=256/n;
+ for(let i=0;i<n;i++){g.fillStyle='rgba(0,0,0,.35)';dir==='v'?g.fillRect(i*sz,0,3,256):g.fillRect(0,i*sz,256,3);g.fillStyle='rgba(255,255,255,.06)';dir==='v'?g.fillRect(i*sz+3,0,2,256):g.fillRect(0,i*sz+3,256,2)}});
+const plainT=col=>tex(g=>{g.fillStyle=col;g.fillRect(0,0,256,256)});
+const FIN=[
+ {id:'now',n:'Dabartinė',d:'Kaip yra dabar: tinkas, dailylentė, plytos, raudoni apvadai'},
+ {id:'graf',n:'Grafitinė lenta',d:'Vertikalios grafito lentos, juodi langai ir skarda',c:{dir:'v',wall:'#33373b',plinth:'#2c2e30',roof:'#25272a',trim:'#1d1f21',frame:'#1d1f21',door:'#1d1f21',wood:'#33373b'}},
+ {id:'larch',n:'Natūralus maumedis',d:'Horizontalios šilto medžio lentos, grafito stogas ir rėmai',c:{dir:'h',wall:'#a9784a',plinth:'#34373a',roof:'#2b2d30',trim:'#2b2d30',frame:'#2b2d30',door:'#2b2d30',wood:'#a9784a'}},
+ {id:'thermo',n:'Rudas termomedis',d:'Horizontalios tamsiai rudos lentos, juoda skarda',c:{dir:'h',wall:'#6c4a33',plinth:'#2e2f30',roof:'#222325',trim:'#222325',frame:'#222325',door:'#222325',wood:'#6c4a33'}},
+ {id:'nordic',n:'Šviesi skandinaviška',d:'Vertikalios šviesiai pilkos lentos, juodas stogas ir rėmai',c:{dir:'v',wall:'#d7d8d3',plinth:'#5e6163',roof:'#232527',trim:'#232527',frame:'#232527',door:'#232527',wood:'#d7d8d3'}},
+ {id:'green',n:'Tamsiai žalia',d:'Vertikalios tamsiai žalios lentos, grafito stogas, juodi langai',c:{dir:'v',wall:'#2f3f36',plinth:'#2a2d2b',roof:'#212427',trim:'#1d201f',frame:'#1d201f',door:'#1d201f',wood:'#2f3f36'}},
+ {id:'grey',n:'Pilka lenta + medis',d:'Pilkos vertikalios lentos, terasa ir turėklai šilto medžio',c:{dir:'v',wall:'#6a6f74',plinth:'#3a3c3e',roof:'#2a2c2f',trim:'#2a2c2f',frame:'#2a2c2f',door:'#2a2c2f',wood:'#a9784a'}}];
+const orig={rend:mRend.map,side:mSide.map,brick:mBrick.map,roof:mRoof.color.getHex(),red:mRed.color.getHex(),white:mWhite.color.getHex(),gut:mGut.color.getHex(),wood:mWood.color.getHex(),door:mDoor.color.getHex()};
+const FIELDS=[['wall','Sienos (lentos)'],['plinth','Cokolis, koridorius, šiltnamio sienelės'],['roof','Stogas'],['trim','Skarda, apvadai, latakai'],['frame','Langų rėmai, pakalimai'],['door','Durys'],['wood','Balkono turėklai, terasa']];
+let cur=Object.assign({},FIN[1].c),preset='now',wallTex=null,plTex=null;
+function setMap(m,map,col){m.map=map||null;m.color.set(map?'#ffffff':col);m.needsUpdate=true}
+function paintHouse(){
+ if(preset==='now'){setMap(mRend,orig.rend);setMap(mSide,orig.side);setMap(mBrick,orig.brick);mRoof.color.setHex(orig.roof);mRed.color.setHex(orig.red);mWhite.color.setHex(orig.white);mGut.color.setHex(orig.gut);mWood.color.setHex(orig.wood);mDoor.color.setHex(orig.door)}
+ else{wallTex&&wallTex.dispose();plTex&&plTex.dispose();
+  wallTex=cur.dir==='p'?plainT(cur.wall):boardT(cur.dir,cur.wall);plTex=plainT(cur.plinth);
+  setMap(mRend,wallTex);setMap(mSide,wallTex);setMap(mBrick,plTex);mRoof.color.set(cur.roof);mRed.color.set(cur.trim);mGut.color.set(cur.trim);mWhite.color.set(cur.frame);mDoor.color.set(cur.door);mWood.color.set(cur.wood)}
+ document.querySelectorAll('#finl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===preset));
+ FIELDS.forEach(([k])=>{const e=document.getElementById('c_'+k);if(e)e.value=cur[k]});
+ const dd=document.getElementById('c_dir');if(dd)dd.value=cur.dir;
+ try{localStorage.setItem('namas-fin2',JSON.stringify({preset,cur}))}catch(e){}}
+// presets list
+const finl=document.getElementById('finl');
+FIN.forEach(f=>{const b=document.createElement('button');b.dataset.f=f.id;
+ const sw=document.createElement('span');sw.className='sw3';(f.c?[f.c.wall,f.c.roof,f.c.plinth]:['#5e6771','#9a2b25','#8c2e22']).forEach(c=>{const i=document.createElement('i');i.style.background=c;sw.appendChild(i)});
+ const nm=document.createElement('b');nm.textContent=f.n;const ds=document.createElement('small');ds.textContent=f.d;
+ b.append(sw,nm,ds);b.addEventListener('click',()=>{preset=f.id;if(f.c)cur=Object.assign({},f.c);paintHouse()});finl.appendChild(b)});
+// own colours tab
+const fc=document.getElementById('fcol');
+{const r=document.createElement('label');r.className='frow';const t=document.createElement('span');t.textContent='Sienų apdaila';
+ const sel=document.createElement('select');sel.id='c_dir';[['v','Vertikalios lentos'],['h','Horizontalios lentos'],['p','Lygus tinkas']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o)});
+ sel.addEventListener('change',()=>{cur.dir=sel.value;preset='own';paintHouse()});r.append(t,sel);fc.appendChild(r)}
+FIELDS.forEach(([k,l])=>{const r=document.createElement('label');r.className='frow';const t=document.createElement('span');t.textContent=l;
+ const inp=document.createElement('input');inp.type='color';inp.id='c_'+k;inp.addEventListener('input',()=>{cur[k]=inp.value;preset='own';paintHouse()});
+ r.append(t,inp);fc.appendChild(r)});
+// tabs
+const tabs=[...document.querySelectorAll('#fin [role=tab]')];
+tabs.forEach(b=>b.addEventListener('click',()=>{tabs.forEach(x=>x.setAttribute('aria-selected',x===b));document.getElementById('finl').hidden=b.dataset.t!=='finl';fc.hidden=b.dataset.t!=='fcol'}));
+try{const sv=JSON.parse(localStorage.getItem('namas-fin2')||'null');if(sv){preset=sv.preset;cur=Object.assign(cur,sv.cur)}}catch(e){}
+paintHouse();
+tog('tFin',on=>document.getElementById('fin').hidden=!on);
+
+function size(){const w=box.clientWidth,h=box.clientHeight;R0.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?55:40;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(box);size();
+const clk=new T.Clock();
+R0.setAnimationLoop(()=>{const dt=clk.getDelta();
+ if(tw){tw.k=Math.min(1,tw.k+dt/.9);const e=1-Math.pow(1-tw.k,3);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(tw.k>=1)tw=null}
+ ctl.update();R0.render(scene,cam)});
+}
+</script>
+</body>
+</html>

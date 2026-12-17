@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Namo 3D modelis</title>
+<meta name="claude:search" content="Interaktyvus trimatis gyvenamojo namo modelis: pilkas tinkuotas namas su dvišlaičiu stogu, raudonu plytų cokoliu, įėjimo laiptais ir terasa apatiniame aukšte šlaite. Modelį galima sukti, priartinti, perjungti vaizdus, rodyti sniegą ir matmenis. Panašu į architektūrinę 3D vizualizaciją ar maketą.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#dfe2e4;--ink:#141516;--card:rgba(255,255,255,.9);--line:#c8cbcd;--acc:#ffe600}
+:root[data-theme=dark]{--card:rgba(26,26,25,.9);--ink:#f1f1ee;--line:#3a3a38}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--card:rgba(26,26,25,.9);--ink:#f1f1ee;--line:#3a3a38}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0}
+#hud{position:fixed;left:12px;top:12px;background:var(--card);padding:10px 14px;border-radius:10px;max-width:calc(100% - 24px)}
+#hud h1{font-size:20px;line-height:1.1;margin:0 0 2px;font-weight:600}
+#hud p{margin:0;font-size:13px;opacity:.75}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#bar button{font:500 14px "Hanken Grotesk",system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#bar button[aria-pressed=true]{background:var(--acc);color:#141516;border-color:#141516}
+#bar button:focus-visible{outline:3px solid #141516;outline-offset:2px}
+#bar .sep{width:100%;height:0}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;opacity:.7;pointer-events:none}
+</style>
+<div id="c"></div>
+<div id="load">Kraunamas modelis…</div>
+<div id="hud">
+  <h1>Namas · 3D modelis</h1>
+  <p>7,90 × 7,60 m · sukite pirštu, suimkite – priartinti</p>
+  <p>Aukščiai, stogo nuolydis ir langų vietos įvertinti iš nuotraukų</p>
+</div>
+<div id="bar">
+  <button data-v="persp">3D</button>
+  <button data-v="front">Įėjimas</button>
+  <button data-v="back">Terasa</button>
+  <button data-v="sideA">Šonas (keliukas)</button>
+  <button data-v="sideB">Šonas (kiemas)</button>
+  <button data-v="top">Iš viršaus</button>
+  <span class="sep"></span>
+  <button id="tSnow" aria-pressed="false">Sniegas</button>
+  <button id="tDim" aria-pressed="true">Matmenys</button>
+  <button id="tTer" aria-pressed="true">Terasa</button>
+  <button id="tRot" aria-pressed="false">Sukti</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const T=THREE, V=T.Vector3;
+const box=document.getElementById('c');
+const R0=new T.WebGLRenderer({antialias:true});
+R0.setPixelRatio(Math.min(devicePixelRatio,2));
+R0.shadowMap.enabled=true;R0.shadowMap.type=T.PCFSoftShadowMap;
+R0.outputEncoding=T.sRGBEncoding;
+box.appendChild(R0.domElement);
+const scene=new T.Scene();
+scene.background=new T.Color('#dfe2e4');
+scene.fog=new T.Fog('#dfe2e4',35,80);
+const cam=new T.PerspectiveCamera(40,1,.1,200);
+cam.position.set(15,7,17);
+const ctl=new T.OrbitControls(cam,R0.domElement);
+ctl.target.set(0,1.6,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.495;ctl.minDistance=5;ctl.maxDistance=50;
+document.getElementById('load').remove();
+
+scene.add(new T.HemisphereLight('#f4f6f8','#6b6a60',.75));
+const sun=new T.DirectionalLight('#ffffff',.85);
+sun.position.set(12,20,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:60});sun.shadow.bias=-.0005;
+scene.add(sun);
+
+// textures (1 texture = 1 m)
+function tex(draw){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');draw(g);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.encoding=T.sRGBEncoding;return t}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const brickT=tex(g=>{g.fillStyle='#b48b80';g.fillRect(0,0,256,256);const rh=256/13;for(let r=0;r<13;r++){const off=r%2?32:0;for(let i=-1;i<5;i++){const s=rnd()*14;g.fillStyle=`rgb(${136+s},${42+s/2},${32+s/3})`;g.fillRect(i*64+off+2,r*rh+2,60,rh-3)}}});
+const sideT=tex(g=>{g.fillStyle='#3f454c';g.fillRect(0,0,256,256);for(let i=0;i<5;i++){const y=i*51.2;g.fillStyle='#2a2f34';g.fillRect(0,y,256,4);g.fillStyle='#4a5159';g.fillRect(0,y+4,256,3)}});
+const rendT=tex(g=>{g.fillStyle='#5e6771';g.fillRect(0,0,256,256);for(let i=0;i<3000;i++){g.fillStyle=`rgba(${rnd()<.5?0:255},${rnd()<.5?0:255},255,.05)`;g.fillRect(rnd()*256,rnd()*256,2,2)}});
+
+const M=(o)=>new T.MeshStandardMaterial(o);
+const mBrick=M({map:brickT,roughness:.9}),mRend=M({map:rendT,roughness:.95}),mSide=M({map:sideT,roughness:.8});
+const mRoof=M({color:'#352a29',roughness:.55,metalness:.25}),mRed=M({color:'#9a2b25',roughness:.6});
+const mWhite=M({color:'#f1f1ee',roughness:.6}),mWood=M({color:'#2f2521',roughness:.85});
+const mGlass=M({color:'#2a333c',roughness:.12,metalness:.6}),mSteel=M({color:'#c9ccd0',roughness:.3,metalness:.85});
+const mIron=M({color:'#1a1a1a',roughness:.6,metalness:.4}),mConc=M({color:'#bdbbb5',roughness:.9});
+const mSnow=M({color:'#f7f9fb',roughness:1}),mChim=M({color:'#d9ccb2',roughness:.9}),mGut=M({color:'#3b2d28',roughness:.5,metalness:.3});
+const mDoor=M({color:'#2f3337',roughness:.5}),mStone=M({color:'#7f7b74',roughness:1}),mTree=M({color:'#2f4a35',roughness:1}),mTrunk=M({color:'#4a3a2e'});
+
+const add=(m,p=scene)=>{p.add(m);return m};
+function mbox(w,h,d,mat,x=0,y=0,z=0,p){const g=new T.BoxGeometry(w,h,d);const uv=g.attributes.uv;const dm=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;uv.setXY(i,uv.getX(i)*dm[f][0],uv.getY(i)*dm[f][1])}const m=new T.Mesh(g,mat);m.position.set(x,y,z);return add(m,p)}
+function rod(p,q,r,mat,par){const d=new V().subVectors(q,p);const L=d.length();const m=new T.Mesh(new T.CylinderGeometry(r,r,L,8),mat);m.position.copy(p).add(q).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize());return add(m,par)}
+
+// main dimensions
+const HX=3.95,HZ=3.8,FF=0.9,YB=-1.8,E=3.7,A=40*Math.PI/180,tA=Math.tan(A),RG=E+HZ*tA;
+
+// walls
+mbox(2*HX,FF-YB,2*HZ,mBrick,0,(FF+YB)/2,0);
+mbox(2*HX,E-FF,2*HZ,mRend,0,(FF+E)/2,0);
+// gables with siding
+const gs=new T.Shape();gs.moveTo(-HZ-.02,3.45);gs.lineTo(HZ+.02,3.45);gs.lineTo(HZ+.02,E);gs.lineTo(0,RG);gs.lineTo(-HZ-.02,E);gs.closePath();
+const gg=new T.ExtrudeGeometry(gs,{depth:.3,bevelEnabled:false});
+for(const s of[1,-1]){const m=add(new T.Mesh(gg,mSide));m.rotation.y=Math.PI/2;m.position.x=s>0?HX-.28:-HX-.02}
+
+// roof
+const run=HZ+.55,t=.14,len=run/Math.cos(A)+.08;
+const snow=[];
+for(const s of[1,-1]){
+  const m=add(new T.Mesh(new T.BoxGeometry(8.8,t,len),[mRed,mRed,mRoof,mWhite,mGut,mGut]));
+  m.rotation.x=s*A;
+  m.position.set(0,RG-run/2*tA+.06+Math.cos(A)*t/2,s*(run/2+Math.sin(A)*t/2));
+  const sn=add(new T.Mesh(new T.BoxGeometry(8.7,.12,len-.15),mSnow));
+  sn.rotation.x=s*A;sn.position.copy(m.position).add(new V(0,Math.cos(A),s*Math.sin(A)).multiplyScalar(.13));snow.push(sn);
+  const ye=RG-run*tA+.02;
+  rod(new V(-4.35,ye,s*(run+.05)),new V(4.35,ye,s*(run+.05)),.07,mGut);
+  for(const sx of[1,-1]){const z=s*(HZ+.1),x=sx*3.72;rod(new V(x,ye,s*(run+.05)),new V(x,ye-.3,z),.045,mGut);rod(new V(x,ye-.3,z),new V(x,s>0?0:YB+.1,z),.045,mGut)}
+}
+const rc=mbox(8.8,.2,.2,mRed,0,RG+.06+t*1.15,0);rc.rotation.x=Math.PI/4;
+// chimney
+const chY=RG+.7;mbox(.55,chY-4.6,.55,mChim,-2.0,(chY+4.6)/2,.75);mbox(.65,.08,.65,mChim,-2.0,chY+.04,.75);
+
+// windows: face F(+z) K(-z) A(+x) B(-x); a = position along wall
+function win(face,a,y0,w,h,o={}){
+  const g=new T.Group(),f=.07,s=o.s||0;
+  if(o.trim)mbox(w+.18,h+.18,.03,mRed,0,h/2,0,g);
+  mbox(f,h,.12,mWhite,-w/2+f/2,h/2,.03,g);mbox(f,h,.12,mWhite,w/2-f/2,h/2,.03,g);
+  mbox(w,f,.12,mWhite,0,h-f/2,.03,g);mbox(w,f,.12,mWhite,0,f/2,.03,g);
+  mbox(w-2*f,h-2*f,.02,o.door||mGlass,0,h/2,.005,g);
+  for(let i=1;i<(o.cols||1);i++)mbox(.06,h,.1,mWhite,-w/2+i*w/(o.cols),h/2,.03,g);
+  if(o.sill)mbox(w+.1,.05,.2,mRed,0,-.02,.06,g);
+  if(face==='F')g.position.set(a,y0,HZ+s);
+  if(face==='K'){g.position.set(a,y0,-HZ-s);g.rotation.y=Math.PI}
+  if(face==='A'){g.position.set(HX+s,y0,a);g.rotation.y=Math.PI/2}
+  if(face==='B'){g.position.set(-HX-s,y0,a);g.rotation.y=-Math.PI/2}
+  return add(g);
+}
+// entrance side
+const DX=-.3; // entrance door centre
+win('F',DX,FF,.95,2.1,{door:mDoor});
+win('F',1.85,1.55,1.45,1.45,{sill:1});
+// gable A (driveway): centred window, pair of attic windows, small basement window
+win('A',0,1.55,1.45,1.45,{sill:1});
+win('A',.72,3.75,1.25,1.25,{trim:1,s:.02});win('A',-.72,3.75,1.25,1.25,{trim:1,s:.02});
+win('A',-1.6,-.25,.8,.4,{sill:1});
+// gable B (yard): tall narrow window down to floor, one attic window
+win('B',.2,1.05,.85,1.95);
+win('B',0,3.75,1.35,1.35,{trim:1,s:.02});
+// back, upper: balcony door near gable A, wide triple window
+win('K',2.0,FF,.75,2.0);
+win('K',-.55,1.55,2.0,1.3,{cols:3,sill:1});
+// back, lower (under terrace)
+win('K',.3,-1.1,1.1,1.0,{sill:1});win('K',-1.8,-1.1,1.05,1.0,{sill:1});
+win('K',2.4,YB,.9,2.0,{door:mDoor});
+
+// entrance canopy + balcony canopy
+function canopy(x,z,dir,w,d){
+  const c=mbox(w,.25,d,mWhite,x,3.25,z+dir*d/2);
+  const r=mbox(w+.1,.06,d+.1,mRoof,x,3.42,z+dir*d/2);r.rotation.x=dir*.18;
+  mbox(w+.1,.12,.03,mRed,x,3.3,z+dir*(d+.03));
+  const sn=mbox(w,.08,d,mSnow,x,3.5,z+dir*d/2);sn.rotation.x=dir*.18;snow.push(sn);
+}
+canopy(DX+.25,HZ,1,1.8,1.1);canopy(2.58,-HZ,-1,3.05,.9);
+
+// entrance stairs
+mbox(1.4,FF,1.2,mConc,DX,FF/2,HZ+.6);
+for(let i=1;i<5;i++){const y=FF-.18*i;mbox(1.4,y,.3,mConc,DX,y/2,HZ+1.2+.3*i-.15)}
+for(const sx of[-.68,.68]){
+  const x=DX+sx,pts=[[HZ+.05,FF],[HZ+1.2,FF],[HZ+2.4,.18]];
+  for(const[z,y]of pts)rod(new V(x,y,z),new V(x,y+.95,z),.025,mSteel);
+  for(const dy of[.95,.65,.35])for(let k=0;k<2;k++){const[z1,y1]=pts[k],[z2,y2]=pts[k+1];rod(new V(x,y1+dy,z1),new V(x,y2+dy,z2),.018,mSteel)}
+}
+// french balcony
+{const z=-HZ-.3,y0=FF-.05,y1=FF+.9,xa=1.2,xb=3.75;
+ rod(new V(xa,y1,z),new V(xb,y1,z),.025,mIron);rod(new V(xa,y0+.1,z),new V(xb,y0+.1,z),.02,mIron);
+ for(let x=xa+.05;x<xb;x+=.14)rod(new V(x,y0+.1,z),new V(x,y1,z),.012,mIron);
+ for(const x of[xa,xb])rod(new V(x,y1,z),new V(x,y1,-HZ),.02,mIron);}
+
+// terrace
+const ter=new T.Group();scene.add(ter);
+{const z0=-HZ,z1=-6.6,yi=.78,yo=.5,x0=-4.3,x1=4.25,w=x1-x0,xc=(x0+x1)/2,d=z0-z1;
+ const ang=Math.atan((yi-yo)/d);
+ const rf=mbox(w,.12,d/Math.cos(ang)+.1,mWood,xc,(yi+yo)/2,(z0+z1)/2,ter);rf.rotation.x=-ang;
+ const sn=mbox(w-.05,.08,d,mSnow,xc,(yi+yo)/2+.09,(z0+z1)/2,ter);sn.rotation.x=-ang;snow.push(sn);
+ mbox(w,.22,.14,mWood,xc,yo-.12,z1+.07,ter);
+ for(const x of[-4.2,-2.1,0,2.1,4.15])mbox(.13,yo-YB-.2,.13,mWood,x,(yo-.2+YB)/2,z1+.07,ter);
+ mbox(w,.1,d,mWood,xc,YB+.05,(z0+z1)/2,ter);
+ for(let y=YB+.25;y<yo-.25;y+=.16)mbox(.06,.11,d,mWood,4.17,y,(z0+z1)/2,ter);
+ for(const y of[YB+.5,YB+1.0])mbox(.06,.08,d,mWood,-4.22,y,(z0+z1)/2,ter);
+ // chairs
+ for(const x of[-1.2,-.6]){mbox(.5,.08,.5,mRed,x,YB+.5,-4.4,ter);mbox(.5,.6,.08,mRed,x,YB+.8,-4.15,ter)}
+ // water tank
+ const tk=add(new T.Mesh(new T.CylinderGeometry(.38,.38,1.6,20),mWhite),ter);tk.position.set(3.4,YB+.8,-6.0);}
+
+// terrain
+function ramp(z,z1,z2){return z>=z1?0:z<=z2?1:(z1-z)/(z1-z2)}
+function sm(e0,e1,x){let k=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return k*k*(3-2*k)}
+function H(x,z){const k=sm(-3.9,-4.8,x);return YB*((1-k)*ramp(z,2.5,-HZ)+k*ramp(z,-3.0,-4.7))}
+const paved=(x,z)=>(x>4.4&&x<7.6&&z>-14&&z<14)||(z>HZ&&z<9&&x>-2.6&&x<7.6);
+const gGeo=new T.PlaneGeometry(70,70,140,140);gGeo.rotateX(-Math.PI/2);
+const gp=gGeo.attributes.position,gc=new Float32Array(gp.count*3);
+for(let i=0;i<gp.count;i++)gp.setY(i,H(gp.getX(i),gp.getZ(i)));
+gGeo.setAttribute('color',new T.BufferAttribute(gc,3));gGeo.computeVertexNormals();
+const ground=add(new T.Mesh(gGeo,M({vertexColors:true,roughness:1})));
+function paint(sn){const cg=new T.Color(sn?'#e8ebee':'#6e7a5b'),cp=new T.Color(sn?'#77746f':'#5b5854');
+ for(let i=0;i<gp.count;i++){const c=paved(gp.getX(i),gp.getZ(i))?cp:cg;gc[i*3]=c.r;gc[i*3+1]=c.g;gc[i*3+2]=c.b}
+ gGeo.attributes.color.needsUpdate=true}
+paint(false);
+// stones on slope
+for(let i=0;i<18;i++){const x=-4.4-i*.42,z=-3.4-rnd()*1.2,s=.2+rnd()*.22;const m=add(new T.Mesh(new T.DodecahedronGeometry(s,0),mStone));m.position.set(x,H(x,z)+s*.4,z);m.rotation.set(rnd()*3,rnd()*3,0)}
+// trees
+for(const[x,z,h]of[[-9,7,6],[10,-9,7],[-10,-11,5.5],[8.5,9,5]]){const y=H(x,z);const c=add(new T.Mesh(new T.ConeGeometry(h*.28,h,10),mTree));c.position.set(x,y+h/2+.6,z);const tr=add(new T.Mesh(new T.CylinderGeometry(.12,.15,.8,8),mTrunk));tr.position.set(x,y+.4,z)}
+
+scene.traverse(o=>{if(o.isMesh){o.castShadow=o!==ground;o.receiveShadow=true}});
+
+// dimensions
+const dim=new T.Group();scene.add(dim);
+const lm=new T.LineBasicMaterial({color:'#111',depthTest:false});
+function label(txt,p){const c=document.createElement('canvas');c.width=256;c.height=88;const g=c.getContext('2d');
+ g.fillStyle='#ffe600';g.beginPath();g.roundRect?g.roundRect(4,4,248,80,16):g.rect(4,4,248,80);g.fill();
+ g.fillStyle='#141516';g.font='600 46px Hanken Grotesk, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,128,46);
+ const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));sp.scale.set(1.5,.52,1);sp.position.copy(p);sp.renderOrder=10;dim.add(sp)}
+function dline(a,b,tick){const pts=[a,b,a.clone().add(tick),a.clone().sub(tick),b.clone().add(tick),b.clone().sub(tick)];
+ const g=new T.BufferGeometry().setFromPoints([pts[0],pts[1],pts[2],pts[3],pts[4],pts[5]]);const l=new T.LineSegments(g,lm);l.renderOrder=9;dim.add(l)}
+{const y=E+.02;
+ dline(new V(-HX,y,HZ+.8),new V(HX,y,HZ+.8),new V(0,0,.2));label('7,90 m',new V(0,y+.45,HZ+.8));
+ dline(new V(HX+.8,y,-HZ),new V(HX+.8,y,HZ),new V(.2,0,0));label('7,60 m',new V(HX+.8,y+.45,0));}
+
+// views
+const views={persp:[[15,7,17],[0,1.6,0]],front:[[2,2.8,17],[0,1.8,0]],back:[[-2,1.2,-17],[0,1,-1]],sideA:[[18,2.5,-1],[0,1.6,0]],sideB:[[-18,3,1],[0,1.8,0]],top:[[0,30,.01],[0,0,0]]};
+let tw=null;
+function go(v){const[p,t]=views[v];tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new V(...p),t1:new V(...t),k:0}}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+function tog(id,fn){const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on)})}
+const setSnow=on=>{snow.forEach(s=>s.visible=on);paint(on)};setSnow(false);
+tog('tSnow',setSnow);
+tog('tDim',on=>dim.visible=on);
+tog('tTer',on=>ter.visible=on);
+tog('tRot',on=>ctl.autoRotate=on);ctl.autoRotateSpeed=1.2;
+
+function size(){const w=box.clientWidth,h=box.clientHeight;R0.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?55:40;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(box);size();
+const clk=new T.Clock();
+R0.setAnimationLoop(()=>{const dt=clk.getDelta();
+ if(tw){tw.k=Math.min(1,tw.k+dt/.9);const e=1-Math.pow(1-tw.k,3);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(tw.k>=1)tw=null}
+ ctl.update();R0.render(scene,cam)});
+}
+</script>
+</body>
+</html>
